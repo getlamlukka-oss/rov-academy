@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>บริการจำลอง — QUEUE LAB</title>
+  <link rel="stylesheet" href="lab.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header>
+    <div class="logo">QL</div>
+    <div class="brand">QUEUE<br>LAB</div>
+    <div class="headstats"><span id="envBadge">...</span></div>
+    <button id="guideBtn" type="button" class="cta">คู่มือ</button>
+  </header>
+  <p id="offline" class="alert" hidden>เชื่อมต่อเซิร์ฟเวอร์ไม่ได้</p>
+
+  <main>
+    <section id="loginCard" class="card redcard">
+      <div class="row">
+        <span class="wordmark">◆ Queue Lab</span>
+        <span class="counts"><b id="runningCount">0</b> กำลังทำ · <b id="waitingCount">0</b> รอคิว</span>
+      </div>
+      <h1>ลงชื่อเข้าใช้</h1>
+      <div class="segment redseg">
+        <button type="button" id="oneTab" class="on">บัญชีเดียว</button>
+        <button type="button" id="manyTab">หลายบัญชี</button>
+      </div>
+      <form id="addForm">
+        <div id="oneFields">
+          <input name="name" maxlength="100" placeholder="ชื่อบัญชีทดลอง" autocomplete="off">
+          <input name="token" maxlength="200" placeholder="Token ทดลอง (ไม่ใช่รหัสผ่าน)" autocomplete="off">
+        </div>
+        <textarea name="many" rows="4" placeholder="บรรทัดละ 1 บัญชี: ชื่อ,token ทดลอง" hidden></textarea>
+        <button class="big primary">🔑 เพิ่มบัญชีทดลอง</button>
+      </form>
+      <p class="note">ระบบจำลอง — ห้ามใส่ข้อมูลเข้าสู่ระบบของบัญชีจริง</p>
+    </section>
+
+    <section id="accountCard" class="card redcard">
+      <div class="row">
+        <span class="muted">บัญชีทดลองของคุณ <b id="accountCount">0/10</b></span>
+        <button id="selectBtn" type="button" class="pill teal">เลือกทั้งหมด</button>
+      </div>
+      <div id="chips" class="chips"></div>
+      <div id="current"></div>
+    </section>
+
+    <section class="card">
+      <div class="tabrow">
+        <div class="tabs" id="mainTabs">
+          <button type="button" data-tab="status" class="on">〽 สถานะของคุณ</button>
+          <button type="button" data-tab="settings">🎁 ตั้งค่าแลกรางวัล</button>
+        </div>
+        <button id="refreshBtn" type="button" class="icon" aria-label="รีเฟรช">⟳</button>
+      </div>
+      <div id="statusPane"></div>
+      <div id="settingsPane" hidden></div>
+      <div class="actions">
+        <button id="startBtn" type="button" class="big start"></button>
+        <button id="stopBtn" type="button" class="stop">■ หยุด</button>
+      </div>
+    </section>
+
+    <section id="resultCard" class="card">
+      <div id="latest"></div>
+      <div class="resulttabs" id="resultTabs">
+        <button type="button" data-tab="points">🏆 แต้ม &amp; รางวัล</button>
+        <button type="button" data-tab="redeem" class="on">🎁 ผลแลกรอบล่าสุด</button>
+        <button type="button" data-tab="history">🕘 ประวัติ</button>
+      </div>
+      <div id="resultPane"></div>
+    </section>
+  </main>
+
+  <nav>
+    <button type="button" data-goto="loginCard"><i>▦</i>บริการ</button>
+    <button type="button" data-goto="accountCard"><i>👜</i>บัญชี</button>
+    <button type="button" data-goto="statusPane" class="center"><i>⚡</i>สถานะ</button>
+    <button type="button" data-goto="resultCard"><i>🕘</i>ประวัติ</button>
+    <a href="queue.html"><i>⚙</i>จัดการคิว</a>
+  </nav>
+
+  <dialog id="guide">
+    <form method="dialog">
+      <button class="closeguide" value="close" aria-label="ปิดคู่มือ">✕</button>
+      <h2>📖 คู่มือ · ระบบคิวจำลอง</h2>
+      <p class="sub">4 ขั้นตอน</p>
+      <details open name="step"><summary><b>1</b>ใส่ชื่อ + Token ทดลอง แล้วกดเพิ่มบัญชี</summary><p>Token เป็นข้อความสมมติอะไรก็ได้ ห้ามใช้ของจริง</p></details>
+      <details name="step"><summary><b>2</b>บัญชีขึ้นแล้ว กดปุ่ม ⚡ ตอบคำถาม</summary><p>แตะชื่อบัญชีซ้ำเพื่อเลือกหรือยกเลิก</p></details>
+      <details name="step"><summary><b>3</b>ระบบตอบให้อัตโนมัติ ปิดเว็บได้เลย</summary><p>เซิร์ฟเวอร์ใน Termux ต้องยังรันอยู่</p></details>
+      <details name="step"><summary><b>4</b>เสร็จแล้ว ดูแต้มและรางวัลที่ได้</summary><p>แต้มและรางวัลเป็นค่าสมมติ ไม่มีของจริง</p></details>
+      <div class="actions">
+        <button class="big" value="close">ปิด</button>
+        <button class="big primary" value="go">ไปใช้งานเลย →</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="lab.js"></script>
+</body>
+</html>

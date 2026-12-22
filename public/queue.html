@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RoV Academy Queue Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header>
+    <h1><a href="/" style="color:inherit;text-decoration:none">← Queue Dashboard</a></h1>
+    <span id="modeBadge" class="badge">...</span>
+    <button id="queueBtn" type="button">...</button>
+  </header>
+  <p id="offline" class="alert" hidden>เชื่อมต่อเซิร์ฟเวอร์ไม่ได้</p>
+
+  <main>
+    <section id="summary" class="summary"></section>
+
+    <section class="panel">
+      <h2>เพิ่มงาน</h2>
+      <form id="jobForm">
+        <label>ชื่อไอดี<input name="account_name" maxlength="100" required></label>
+        <label>Token / Cookie (ของบัญชีคุณหรือที่ได้รับอนุญาต)
+          <textarea name="token" rows="2" maxlength="8192" required autocomplete="off" spellcheck="false"></textarea>
+        </label>
+        <label>โหมด
+          <select name="mode">
+            <option value="QUIZ_ONLY">QUIZ_ONLY — ตอบคำถาม</option>
+            <option value="QUIZ_AND_REDEEM">QUIZ_AND_REDEEM — ตอบและแลกรางวัล</option>
+          </select>
+        </label>
+        <button class="primary">เพิ่มเข้าคิว</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>รายการคิว</h2>
+      <div class="actions">
+        <button id="retryFailedBtn" type="button">ทำซ้ำที่ล้มเหลว</button>
+        <button id="clearDoneBtn" type="button">ล้างงานสำเร็จ</button>
+      </div>
+      <div id="jobs"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Live Logs</h2>
+      <div id="cacheStats" class="meta"></div>
+      <div id="logs" class="logs"></div>
+    </section>
+  </main>
+
+  <dialog id="tokenDialog">
+    <form method="dialog">
+      <h2 id="tokenTitle">อัปเดต Token</h2>
+      <textarea id="tokenInput" rows="4" maxlength="8192" autocomplete="off" spellcheck="false"></textarea>
+      <div class="actions">
+        <button value="cancel">ยกเลิก</button>
+        <button value="save" class="primary">บันทึก</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="answerDialog">
+    <form method="dialog">
+      <h2 id="answerTitle">เลือกคำตอบ</h2>
+      <div id="questions"></div>
+      <div class="actions">
+        <button value="cancel" formnovalidate>ยกเลิก</button>
+        <button value="save" class="primary">ส่งและเข้าคิว</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+node_modules/
+.env
+src/db/database.sqlite*
+src/db/quiz_cache*.json
+*.zip

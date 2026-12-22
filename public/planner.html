@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>คิดแผนแลกรางวัล</title>
+  <link rel="stylesheet" href="lab.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header>
+    <div class="logo">QL</div>
+    <div class="brand">คิดแผน<br>แลกรางวัล</div>
+    <div class="headstats"></div>
+    <a class="cta" href="./">กลับ</a>
+  </header>
+  <main>
+    <section class="card">
+      <b>แต้มที่มี</b>
+      <div class="pair">
+        <label>🥈 เงิน<input id="silver" type="number" inputmode="numeric" min="0"></label>
+        <label>💰 ทอง<input id="gold" type="number" inputmode="numeric" min="0"></label>
+      </div>
+    </section>
+    <section class="card">
+      <b>รางวัลที่อยากได้</b>
+      <p class="note">รายการบนได้ก่อน · ตัวเลขตั้งต้นเป็นตัวอย่าง ตรวจราคาและจำนวนจำกัดจากหน้าเว็บจริงก่อน</p>
+      <div id="rows"></div>
+      <button id="add" type="button" class="big">+ เพิ่มรางวัล</button>
+    </section>
+    <section class="card">
+      <div id="left" class="headline"></div>
+      <p class="note">หน้านี้คำนวณอย่างเดียว ไม่เชื่อมกับเว็บใด — ไปกดแลกเอง</p>
+      <button id="reset" type="button" class="big">ล้างค่า</button>
+    </section>
+  </main>
+  <template id="rowTemplate">
+    <div class="planrow">
+      <input name="name" maxlength="60" placeholder="ชื่อรางวัล">
+      <div class="pair three">
+        <label>🥈 ราคา<input name="silver" type="number" inputmode="numeric" min="0"></label>
+        <label>💰 ราคา<input name="gold" type="number" inputmode="numeric" min="0"></label>
+        <label>จำนวน<input name="want" type="number" inputmode="numeric" min="0"></label>
+      </div>
+      <div class="reward"></div>
+      <div class="actions">
+        <button type="button" class="up">↑ เลื่อนขึ้น</button>
+        <button type="button" class="remove">ลบ</button>
+      </div>
+    </div>
+  </template>
+  <script src="planner.js"></script>
+</body>
+</html>

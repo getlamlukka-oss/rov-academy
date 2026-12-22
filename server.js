@@ -5,8 +5,9 @@ const express = require('express');
 const cors = require('cors');
 const { db, addLog } = require('./src/db/database');
 const routes = require('./src/api/routes');
+const { KEY, login, requireKey } = require('./src/api/auth');
 const { startWorker } = require('./src/workers/queue_worker');
-const { MOCK_MODE } = require('./src/workers/rov_client');
+const { ENV } = require('./src/workers/rov_client');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '127.0.0.1'; // Dashboard ไม่มีล็อกอิน จึงไม่เปิดออกเครือข่าย
@@ -24,8 +25,9 @@ app.use((req, res, next) => {
   next();
 });
 app.use(cors({ origin: false }));
+app.use(login);
 app.use(express.json({ limit: '32kb' }));
-app.use('/api', routes);
+app.use('/api', requireKey, routes);
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use((err, req, res, next) => {
@@ -40,7 +42,9 @@ let stopWorker = () => Promise.resolve();
 
 const server = app.listen(PORT, HOST, (err) => {
   if (err) throw err;
-  addLog(`เซิร์ฟเวอร์พร้อมที่ http://${HOST}:${PORT} (MOCK_MODE=${MOCK_MODE})`);
+  addLog(`เซิร์ฟเวอร์พร้อมที่ http://${HOST}:${PORT} (MOCK_MODE=${ENV === 'mock'})`);
+  // แสดงเฉพาะในเทอร์มินัล ไม่เก็บลง Log ของ Dashboard
+  console.log(`เปิด Dashboard: http://${HOST}:${PORT}/?key=${KEY}`);
   stopWorker = startWorker();
 });
 

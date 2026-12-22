@@ -1,7 +1,9 @@
 const path = require('path');
 const { db, addLog, updateJob, isQueuePaused, setQueuePaused, decryptToken } = require('../db/database');
-const { QuizAnswerCache, computeQuizSignature } = require('./quiz_answer_cache');
+const { QuizAnswerCache } = require('./quiz_answer_cache');
+const { canon, signatureOf } = require('./quiz_signature');
 const mockData = require('./mock_data');
+const { notifyJob } = require('../notify');
 const {
   createClient, VerificationRequiredError, RateLimitedError, QuotaExceededError, TransientError, ENV, ENV_CODE,
 } = require('./rov_client');
@@ -32,8 +34,8 @@ async function runChapter(job, client, chapterId, label) {
   if (!quiz.length) throw new Error(`${label}: ไม่มีคำถาม`);
 
   const manual = job.manual[chapterId];
-  const chosen = manual?.signature === computeQuizSignature(quiz) ? manual.answers : null;
-  const cached = chosen ? null : cache.getAnswers(chapterId, quiz);
+  const chosen = manual?.signature === signatureOf(quiz) ? manual.answers : null;
+  const cached = chosen ? null : cache.getAnswers(chapterId, canon(quiz));
   const answers = chosen || cached;
 
   const askUser = (reason) => {
@@ -49,11 +51,12 @@ async function runChapter(job, client, chapterId, label) {
   updateJob(job.id, { manual_answers: JSON.stringify(job.manual) });
 
   if (result?.passed !== true) {
-    cache.invalidate(chapterId);
+    // ลบเฉพาะเมื่อคำตอบที่ถูกปฏิเสธมาจากแคช คำตอบที่เลือกเองผิดต้องไม่ลบของที่ยืนยันแล้ว
+    if (cached) cache.invalidate(chapterId);
     askUser('คำตอบไม่ผ่าน กรุณาเลือกใหม่');
   }
   if (cached) cache.recordHit(chapterId);
-  else cache.setAnswers(chapterId, quiz, answers);
+  else cache.setAnswers(chapterId, canon(quiz), answers);
   return answers.length;
 }
 
@@ -72,10 +75,12 @@ async function redeem(job, client) {
     else err.message += ` — ${REDEEM_HINT}`;
     throw err;
   }
-  if (result?.success !== true) {
+  if (result?.success === false) {
     updateJob(job.id, { redeem_state: null });
     throw new Error('ปลายทางไม่อนุมัติการแลกรางวัล');
   }
+  // คำตอบรูปแบบอื่น = ไม่รู้ผล จึงคง SENT ไว้
+  if (result?.success !== true) throw new Error(`ผลการแลกรางวัลไม่ชัดเจน — ${REDEEM_HINT}`);
   updateJob(job.id, { redeem_state: 'DONE' });
   addLog(`ได้รับ: ${result.reward || '-'}`, 'INFO', job.id);
 }
@@ -103,6 +108,11 @@ async function runJob(job) {
   if (ENV !== 'live') updateJob(job.id, { result: JSON.stringify(mockData.summary(answered, redeeming)) });
 }
 
+const notify = (id) => notifyJob(
+  db.prepare('SELECT id, account_name, status, error_message FROM jobs WHERE id = ?').get(id),
+  (message) => addLog(message, 'WARN', id),
+);
+
 async function processNext() {
   if (isQueuePaused()) return false;
   const job = db.prepare(`SELECT * FROM jobs WHERE status = 'PENDING' AND is_mock = ?
@@ -121,6 +131,7 @@ async function processNext() {
     // งานเสร็จแล้วไม่ต้องเก็บ Token ต่อ
     updateJob(job.id, { status: 'COMPLETED', progress: 'เสร็จสิ้น', token: '' });
     addLog('งานสำเร็จ', 'INFO', job.id);
+    notify(job.id);
   } catch (err) {
     if (err instanceof ShutdownError || err instanceof QuotaExceededError) {
       updateJob(job.id, { status: 'PENDING', progress: '' });
@@ -147,6 +158,7 @@ async function processNext() {
     const verify = err instanceof VerificationRequiredError;
     updateJob(job.id, { status: verify ? 'PAUSED_VERIFY' : 'FAILED', error_message: err.message });
     addLog(err.message, verify ? 'WARN' : 'ERROR', job.id);
+    notify(job.id);
     if (err instanceof RateLimitedError) {
       setQueuePaused(true);
       addLog('หยุดทั้งคิวเพราะปลายทางจำกัดคำขอ กด "เริ่มคิว" เมื่อพร้อม', 'WARN');
@@ -166,7 +178,7 @@ function recoverStaleJobs() {
 function startWorker() {
   if (ENV !== 'live') {
     for (const { id, quiz, answers } of mockData.seed()) {
-      if (!cache.getAnswers(id, quiz)) cache.setAnswers(id, quiz, answers);
+      if (!cache.getAnswers(id, canon(quiz))) cache.setAnswers(id, canon(quiz), answers);
     }
   }
   let timer;

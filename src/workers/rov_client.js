@@ -31,7 +31,8 @@ class TransientError extends Error {}
 const MOCK_MODE = String(process.env.MOCK_MODE).trim().toLowerCase() !== 'false';
 const TARGET_URL = process.env.TARGET_URL || 'https://academy.rov.in.th';
 const DELAY_MS = Math.max(Number(process.env.DELAY_MS) || 1500, MIN_DELAY_MS);
-const DAILY_REQUEST_LIMIT = Number(process.env.DAILY_REQUEST_LIMIT) || 500;
+const limitSetting = (process.env.DAILY_REQUEST_LIMIT || '').trim();
+const DAILY_REQUEST_LIMIT = /^\d+$/.test(limitSetting) ? Number(limitSetting) : 500; // 0 = ไม่ส่งเลย
 
 const isLoopback = ['127.0.0.1', 'localhost'].includes(new URL(TARGET_URL).hostname);
 /** mock = ในโปรเซส, sim = API จำลองในเครื่อง, live = ปลายทางจริง (ล็อกอยู่) */

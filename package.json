@@ -5,7 +5,7 @@
   "main": "server.js",
   "type": "commonjs",
   "private": true,
-  "scripts": { "start": "node server.js", "sim": "node sim.js", "test": "node --test" },
+  "scripts": { "start": "node server.js", "sim": "node sim.js", "telegram": "node telegram.js", "test": "node --test" },
   "engines": { "node": ">=20" },
   "dependencies": {
     "axios": "^1.22.0",

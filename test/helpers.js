@@ -19,7 +19,7 @@ const freePort = () => new Promise((resolve) => {
 /** สำเนาโปรเจกต์ชั่วคราว (ไม่มีฐานข้อมูล แคช หรือ .env ของจริง) */
 function copyProject() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rovq-'));
-  for (const name of ['server.js', 'sim.js', 'package.json', 'src', 'public', 'mock_api']) {
+  for (const name of ['server.js', 'sim.js', 'telegram.js', 'package.json', 'src', 'public', 'mock_api']) {
     fs.cpSync(path.join(ROOT, name), path.join(dir, name), {
       recursive: true,
       filter: (p) => !/database\.sqlite|quiz_cache.*\.json/.test(p),

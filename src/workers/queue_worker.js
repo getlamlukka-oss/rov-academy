@@ -3,6 +3,7 @@ const { db, addLog, updateJob, isQueuePaused, setQueuePaused, decryptToken } = r
 const { QuizAnswerCache } = require('./quiz_answer_cache');
 const { canon, signatureOf } = require('./quiz_signature');
 const mockData = require('./mock_data');
+const { notifyJob } = require('../notify');
 const {
   createClient, VerificationRequiredError, RateLimitedError, QuotaExceededError, TransientError, ENV, ENV_CODE,
 } = require('./rov_client');
@@ -107,6 +108,11 @@ async function runJob(job) {
   if (ENV !== 'live') updateJob(job.id, { result: JSON.stringify(mockData.summary(answered, redeeming)) });
 }
 
+const notify = (id) => notifyJob(
+  db.prepare('SELECT id, account_name, status, error_message FROM jobs WHERE id = ?').get(id),
+  (message) => addLog(message, 'WARN', id),
+);
+
 async function processNext() {
   if (isQueuePaused()) return false;
   const job = db.prepare(`SELECT * FROM jobs WHERE status = 'PENDING' AND is_mock = ?
@@ -125,6 +131,7 @@ async function processNext() {
     // งานเสร็จแล้วไม่ต้องเก็บ Token ต่อ
     updateJob(job.id, { status: 'COMPLETED', progress: 'เสร็จสิ้น', token: '' });
     addLog('งานสำเร็จ', 'INFO', job.id);
+    notify(job.id);
   } catch (err) {
     if (err instanceof ShutdownError || err instanceof QuotaExceededError) {
       updateJob(job.id, { status: 'PENDING', progress: '' });
@@ -151,6 +158,7 @@ async function processNext() {
     const verify = err instanceof VerificationRequiredError;
     updateJob(job.id, { status: verify ? 'PAUSED_VERIFY' : 'FAILED', error_message: err.message });
     addLog(err.message, verify ? 'WARN' : 'ERROR', job.id);
+    notify(job.id);
     if (err instanceof RateLimitedError) {
       setQueuePaused(true);
       addLog('หยุดทั้งคิวเพราะปลายทางจำกัดคำขอ กด "เริ่มคิว" เมื่อพร้อม', 'WARN');

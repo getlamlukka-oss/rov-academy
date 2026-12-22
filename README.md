@@ -27,6 +27,12 @@ npm start
 ใส่คำเหล่านี้ในช่อง Token: `expired`, `verify`, `captcha`, `fail`, `redeemtimeout`, `newquiz`
 ส่วนค่าอื่นจะสำเร็จ
 
+## แจ้งเตือนผ่าน Telegram
+```sh
+npm run telegram   # ใส่ Token จาก @BotFather (กด Start ในแชทกับบอตก่อน) แล้วเปิดเซิร์ฟเวอร์ใหม่
+```
+แจ้งเมื่องานสำเร็จ ล้มเหลว หรือหยุดรอ โดยส่งแค่เลขงาน ชื่อบัญชีที่ปิดบังบางส่วน และเหตุผล ไม่ส่ง Token ของบัญชี
+
 ## โหมดจำลองผ่าน HTTP
 ```sh
 npm run sim    # API จำลองที่พอร์ต 4000 + Dashboard ที่พอร์ต 3000 (ปิด npm start ก่อน)

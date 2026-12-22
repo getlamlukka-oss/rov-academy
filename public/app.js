@@ -25,7 +25,7 @@ async function api(path, method = 'GET', body) {
     body: body && JSON.stringify(body),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { status: res.status });
   return data;
 }
 
@@ -150,7 +150,8 @@ async function refresh() {
     const [data, logs] = await Promise.all([api('/jobs'), api('/logs?limit=100')]);
     render(data, logs);
     $('offline').hidden = true;
-  } catch {
+  } catch (err) {
+    $('offline').textContent = err.status === 401 ? err.message : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
     $('offline').hidden = false;
   }
 }

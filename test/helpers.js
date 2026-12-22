@@ -6,6 +6,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const KEY = 'ab'.repeat(32);
+const DASH = 'ef'.repeat(32);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const freePort = () => new Promise((resolve) => {
@@ -32,7 +33,7 @@ async function startApp(dir, env = {}, script = 'server.js') {
   const port = await freePort();
   const proc = spawn(process.execPath, [script], {
     cwd: dir,
-    env: { ...process.env, PORT: String(port), DELAY_MS: '1', MOCK_MODE: 'true', TOKEN_KEY: KEY, RETRY_BASE_MS: '100', ...env },
+    env: { ...process.env, PORT: String(port), DELAY_MS: '1', MOCK_MODE: 'true', TOKEN_KEY: KEY, RETRY_BASE_MS: '100', DASHBOARD_KEY: DASH, ...env },
   });
   const app = { proc, port, output: '' };
   proc.stdout.on('data', (d) => (app.output += d));
@@ -41,7 +42,7 @@ async function startApp(dir, env = {}, script = 'server.js') {
   app.api = async (url, method = 'GET', body, headers = {}) => {
     const res = await fetch(`http://127.0.0.1:${port}/api${url}`, {
       method,
-      headers: { ...(body && { 'Content-Type': 'application/json' }), ...headers },
+      headers: { 'X-Dashboard-Key': DASH, ...(body && { 'Content-Type': 'application/json' }), ...headers },
       body: body && JSON.stringify(body),
     });
     return { status: res.status, data: await res.json() };

@@ -1,6 +1,6 @@
 const express = require('express');
 const { db, addLog, updateJob, isQueuePaused, setQueuePaused, encryptToken } = require('../db/database');
-const { computeQuizSignature } = require('../workers/quiz_answer_cache');
+const { signatureOf } = require('../workers/quiz_signature');
 const { cache } = require('../workers/queue_worker');
 const { ENV, ENV_CODE, DELAY_MS } = require('../workers/rov_client');
 
@@ -89,8 +89,9 @@ router.put('/jobs/:id/token', (req, res) => {
     return fail(res, 409, 'อัปเดต Token ของงานที่กำลังทำหรือสำเร็จแล้วไม่ได้');
   }
   updateJob(job.id, { token });
-  // ผลแลกรางวัลยังไม่ชัด: ไม่เข้าคิวเอง ต้องกด Retry และยืนยัน
-  if (job.redeem_state !== 'SENT') {
+  // ผลแลกรางวัลยังไม่ชัด: ไม่เข้าคิวเอง ต้องกด Retry และยืนยัน / งานที่พักไว้ต้องพักต่อ
+  const held = job.status === 'PENDING' && job.run_after >= HOLD;
+  if (job.redeem_state !== 'SENT' && !held) {
     updateJob(job.id, REQUEUE);
   }
   addLog('อัปเดต Token แล้ว', 'INFO', job.id);
@@ -108,7 +109,7 @@ router.post('/jobs/:id/answers', (req, res) => {
 
   // พักไว้ที่งานก่อน จะเข้าแคชเมื่อปลายทางรับว่าผ่านแล้วเท่านั้น
   const manual = JSON.parse(job.manual_answers || '{}');
-  manual[chapterId] = { signature: computeQuizSignature(quiz), answers };
+  manual[chapterId] = { signature: signatureOf(quiz), answers };
   updateJob(job.id, { ...REQUEUE, manual_answers: JSON.stringify(manual) });
   addLog(`เลือกคำตอบของ ${chapterId} แล้ว`, 'INFO', job.id);
   res.json({ ok: true });

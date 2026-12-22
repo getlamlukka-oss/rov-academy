@@ -32,7 +32,7 @@ async function api(path, method = 'GET', body) {
     body: body && JSON.stringify(body),
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(json.error || `HTTP ${res.status}`), { status: res.status });
   return json;
 }
 async function act(fn) {
@@ -41,7 +41,13 @@ async function act(fn) {
 }
 
 const mask = (name) => (name.length > 5 ? `${name.slice(0, 3)}••••${name.slice(-2)}` : name);
-const accounts = () => data.jobs.filter((j) => j.is_mock === data.envCode).slice(0, LIMIT).reverse();
+/** งานที่รอ/กำลังทำต้องเห็นเสมอ ส่วนงานอื่นเติมจากใหม่สุดจนครบ LIMIT */
+function accounts() {
+  const all = data.jobs.filter((j) => j.is_mock === data.envCode);
+  const active = all.filter((j) => j.status === 'PENDING' || j.status === 'RUNNING');
+  const rest = all.filter((j) => !active.includes(j)).slice(0, Math.max(LIMIT - active.length, 0));
+  return [...active, ...rest].sort((a, b) => a.id - b.id);
+}
 const isHeld = (job) => job.status === 'PENDING' && job.run_after >= HOLD;
 const startable = () => accounts().filter((j) => isHeld(j) && !unselected.has(j.id));
 
@@ -115,7 +121,12 @@ function renderStatus(job) {
   $('statusPane').replaceChildren(...nodes);
 }
 
+let settingsKey = '';
 function renderSettings(job) {
+  // ไม่สร้างใหม่ถ้าไม่เปลี่ยน ไม่อย่างนั้นรายการที่เปิดอยู่จะปิดเอง
+  const key = job ? `${job.id}|${job.mode}|${job.status === 'PENDING'}` : 'none';
+  if (key === settingsKey) return;
+  settingsKey = key;
   if (!job) return $('settingsPane').replaceChildren(el('div', 'muted', 'เพิ่มบัญชีก่อน'));
   const select = el('select', '');
   select.append(new Option('ตอบคำถามอย่างเดียว', 'QUIZ_ONLY'), new Option('ตอบแล้วแลกรางวัลจำลอง', 'QUIZ_AND_REDEEM'));
@@ -164,7 +175,7 @@ function render(force) {
   if (!list.some((j) => j.id === currentId)) currentId = (running || list[list.length - 1])?.id ?? null;
   const job = list.find((j) => j.id === currentId);
 
-  $('envBadge').textContent = `◉ ${ENV_NAMES[data.envCode]} · จำลอง`;
+  $('envBadge').textContent = `◉ ${ENV_NAMES[data.envCode]}${data.env === 'live' ? '' : ' · จำลอง'}`;
   $('runningCount').textContent = data.summary?.RUNNING ?? 0;
   $('waitingCount').textContent = data.summary?.PENDING ?? 0;
   $('accountCount').textContent = `${list.length}/${LIMIT}`;
@@ -193,11 +204,13 @@ function render(force) {
 async function refresh() {
   try {
     [data, logs] = await Promise.all([api('/jobs'), api('/logs?limit=200')]);
-    // หน้านี้เป็นห้องฝึก ไม่รับข้อมูลในโหมดจริง
-    $('loginCard').hidden = data.env === 'live';
+    // หน้านี้เป็นห้องฝึก ในโหมดจริงจึงปิดปุ่มทั้งหมด
+    document.body.classList.toggle('live', data.env === 'live');
+    $('liveNotice').hidden = data.env !== 'live';
     render();
     $('offline').hidden = true;
-  } catch {
+  } catch (err) {
+    $('offline').textContent = err.status === 401 ? err.message : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
     $('offline').hidden = false;
   }
 }
@@ -225,12 +238,17 @@ $('addForm').onsubmit = (event) => {
     : [[form.elements.name.value.trim(), form.elements.token.value.trim()]];
   if (!rows.length || rows.some(([name, token]) => !name || !token)) return alert('กรอกชื่อและ Token ทดลองให้ครบ');
   if (accounts().length + rows.length > LIMIT) return alert(`เพิ่มได้สูงสุด ${LIMIT} บัญชี`);
+  // ตรวจทุกบรรทัดก่อนส่ง กันเพิ่มไปครึ่งเดียว
+  const bad = rows.find(([name, token]) => name.length > 100 || !/^[\x20-\x7e]{1,200}$/.test(token));
+  if (bad) return alert(`Token ของ "${bad[0]}" ต้องเป็นตัวอักษรอังกฤษ/ตัวเลข`);
   submit.disabled = true;
   act(async () => {
     try {
       for (const [name, token] of rows) {
         const { id } = await api('/jobs', 'POST', { account_name: name, token, mode: 'QUIZ_AND_REDEEM', hold: true });
         currentId = id;
+        // ตัดบรรทัดที่เพิ่มแล้วออก ถ้าพังกลางทางกดซ้ำจะไม่ได้บัญชีซ้ำ
+        if (many) form.elements.many.value = form.elements.many.value.split('\n').filter((l) => l.trim()).slice(1).join('\n');
       }
       form.reset();
     } finally {

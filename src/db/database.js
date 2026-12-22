@@ -1,7 +1,17 @@
-const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Database = require('better-sqlite3');
+const { loadSecret } = require('../secrets');
+
+// ล็อกให้มีโปรแกรมเดียวต่อโฟลเดอร์ (ระบบปฏิบัติการปลดเองเมื่อโปรเซสจบ)
+const instanceLock = new Database(path.join(__dirname, 'database.sqlite.lock'), { timeout: 0 });
+try {
+  instanceLock.pragma('locking_mode = EXCLUSIVE');
+  instanceLock.exec('BEGIN EXCLUSIVE');
+} catch {
+  console.error('มีเซิร์ฟเวอร์อีกตัวกำลังใช้โฟลเดอร์นี้อยู่ ปิดตัวนั้นก่อน');
+  process.exit(1);
+}
 
 const db = new Database(path.join(__dirname, 'database.sqlite'));
 db.pragma('journal_mode = WAL');
@@ -10,27 +20,7 @@ db.pragma('secure_delete = ON');
 // ---------------------------------------------------------------------------
 // เข้ารหัส Token (AES-256-GCM) กุญแจอยู่ใน .env
 // ---------------------------------------------------------------------------
-const ENV_PATH = path.join(__dirname, '..', '..', '.env');
-
-function loadKey() {
-  let hex = (process.env.TOKEN_KEY || '').trim();
-  if (!hex) {
-    // รันครั้งแรก: สร้างกุญแจแล้วบันทึกลง .env
-    hex = crypto.randomBytes(32).toString('hex');
-    const env = fs.existsSync(ENV_PATH) ? fs.readFileSync(ENV_PATH, 'utf8') : '';
-    const line = `TOKEN_KEY=${hex}`;
-    const next = /^TOKEN_KEY=.*$/m.test(env)
-      ? env.replace(/^TOKEN_KEY=.*$/m, line)
-      : `${env}${env && !env.endsWith('\n') ? '\n' : ''}${line}\n`;
-    fs.writeFileSync(ENV_PATH, next, { mode: 0o600 });
-    fs.chmodSync(ENV_PATH, 0o600);
-    process.env.TOKEN_KEY = hex;
-  }
-  if (!/^[0-9a-f]{64}$/i.test(hex)) throw new Error('TOKEN_KEY ใน .env ต้องเป็นเลขฐานสิบหก 64 ตัว');
-  return Buffer.from(hex, 'hex');
-}
-
-const KEY = loadKey();
+const KEY = Buffer.from(loadSecret('TOKEN_KEY'), 'hex');
 const PREFIX = 'enc1:';
 
 function encryptToken(plain) {
@@ -159,5 +149,5 @@ function setQueuePaused(paused) {
 }
 
 module.exports = {
-  db, addLog, updateJob, isQueuePaused, setQueuePaused, takeRequestQuota, encryptToken, decryptToken,
+  instanceLock, db, addLog, updateJob, isQueuePaused, setQueuePaused, takeRequestQuota, encryptToken, decryptToken,
 };

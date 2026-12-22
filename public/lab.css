@@ -2,6 +2,7 @@
   --purple:#7b5cf6; --green:#22c55e; --amber:#f59e0b; --red:#e5484d; --redline:#4a2530; color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+body.live main, body.live nav { display: none; }
 html { scroll-behavior: smooth; }
 body { margin: 0; padding-bottom: 92px; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, 'Noto Sans Thai', sans-serif; }
 header { display: flex; align-items: center; gap: 10px; max-width: 520px; margin: 0 auto; padding: 12px; border-bottom: 1px solid #1d2030; }

@@ -118,3 +118,10 @@ test('DAILY_REQUEST_LIMIT=0 หมายถึงไม่ให้ส่งค�
   assert.equal((await app.get(id)).status, 'PENDING');
   assert.equal((await app.state()).queuePaused, true);
 });
+
+test('ข้อความตอนเริ่มบอกโหมดจริง ไม่ใช่ undefined', async (t) => {
+  const app = await startApp(copyProject());
+  t.after(() => app.stop('SIGKILL'));
+  await sleep(200);
+  assert.match(app.output, /MOCK_MODE=true/);
+});

@@ -7,6 +7,8 @@ cd ~ && git clone https://github.com/getlamlukka-oss/rov-academy.git
 cd rov-academy
 mkdir -p ~/.gyp && echo "{'variables':{'android_ndk_path':''}}" > ~/.gyp/include.gypi
 npm install                               # better-sqlite3 ต้องคอมไพล์ อาจใช้เวลาหลายนาที
+# ถ้าขึ้น "Could not locate the bindings file" (npm ข้ามการคอมไพล์) ให้รันบรรทัดนี้
+(cd node_modules/better-sqlite3 && npm run build-release)
 cp .env.example .env
 termux-wake-lock                          # กัน Android พักโปรเซส
 npm start

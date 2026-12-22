@@ -2,10 +2,9 @@
 
 ## รันบน Termux
 ```sh
-pkg update && pkg install nodejs-lts python make clang unzip
-termux-setup-storage                      # ครั้งแรกครั้งเดียว
-cd ~ && unzip ~/storage/downloads/rov-queue-dashboard.zip
-cd rov-queue-dashboard
+pkg update && pkg install nodejs-lts python make clang git
+cd ~ && git clone https://github.com/getlamlukka-oss/rov-academy.git
+cd rov-academy
 mkdir -p ~/.gyp && echo "{'variables':{'android_ndk_path':''}}" > ~/.gyp/include.gypi
 npm install                               # better-sqlite3 ต้องคอมไพล์ อาจใช้เวลาหลายนาที
 cp .env.example .env
@@ -45,7 +44,7 @@ pkg install termux-services    # แล้วปิดและเปิด Term
 mkdir -p $PREFIX/var/service/rov-queue
 cat > $PREFIX/var/service/rov-queue/run <<'RUN'
 #!/data/data/com.termux/files/usr/bin/sh
-cd /data/data/com.termux/files/home/rov-queue-dashboard
+cd /data/data/com.termux/files/home/rov-academy
 exec node server.js 2>&1
 RUN
 chmod +x $PREFIX/var/service/rov-queue/run
